@@ -473,8 +473,8 @@ naming:
     - jvm
     - native
     - iosArm64
-    - iosX64
-    - macosX64
+    - iosSimulatorArm64
+    - macosArm64
     - mingwX64
     - linuxX64
   MemberNameEqualsClassName:
