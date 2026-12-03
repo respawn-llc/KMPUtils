@@ -1,4 +1,4 @@
-name: PR automation
+name: Assign PR author
 
 on:
   pull_request:
@@ -6,8 +6,18 @@ on:
 
 jobs:
   assign_author:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
-      - uses: samspills/assign-pr-to-author@v1.0.2
+      - uses: actions/github-script@v9.0.0
         with:
-          repo-token: '${{ secrets.GITHUB_TOKEN }}'
+          script: |
+            const { assignees, number, user } = context.payload.pull_request;
+            if (assignees.length || user.type !== 'User') return;
+
+            await github.rest.issues.addAssignees({
+              ...context.repo,
+              issue_number: number,
+              assignees: [user.login],
+            });

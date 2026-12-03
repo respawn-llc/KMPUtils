@@ -3,7 +3,15 @@ plugins {
     alias(libs.plugins.maven.publish)
     dokkaDocumentation
 }
-dependencies {
-    commonMainApi(projects.common)
-    jvmTestImplementation(libs.bundles.unittest)
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.common)
+        }
+        jvmTest.dependencies {
+            implementation(libs.bundles.unittest)
+            implementation(libs.kotest.junit)
+        }
+    }
 }

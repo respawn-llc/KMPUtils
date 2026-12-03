@@ -1,13 +1,14 @@
 package pro.respawn.kmmutils.coroutines
 
-import kotlinx.atomicfu.atomic
-import kotlinx.atomicfu.updateAndGet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.updateAndFetch
 
 /**
  * Use this like a [lazy], but because operator getValue cannot
@@ -46,16 +47,17 @@ public enum class SuspendLazyMode {
     Mutex
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 private class AtomicSuspendLazy<T>(
     private val block: suspend CoroutineScope.() -> T,
 ) : SuspendLazy<T> {
 
-    private val value = atomic<Deferred<T>?>(null)
+    private val value = AtomicReference<Deferred<T>?>(null)
 
     @Suppress("Indentation") // conflicts with IDE formatting
     override suspend operator fun invoke(): T = (
-            value.value ?: coroutineScope {
-                value.updateAndGet { actual ->
+            value.load() ?: coroutineScope {
+                value.updateAndFetch { actual ->
                     actual ?: async { block() }
                 }!!
             }

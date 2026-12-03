@@ -26,7 +26,7 @@ dokka {
         enableKotlinStdLibDocumentationLink = true
         skipEmptyPackages = true
         skipDeprecated = true
-        jdkVersion = Config.javaVersion.majorVersion.toInt()
+        jdkVersion = Config.jvmTarget.target.toInt()
         documentedVisibilities(VisibilityModifier.Public)
     }
     // remoteUrl = Config.docsUrl

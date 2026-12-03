@@ -1,5 +1,3 @@
-# Contributing
-
 * To build the project, you will need the following in your local.properties:
     ```properties
     # only required for publishing
@@ -19,4 +17,4 @@
     * Compose
 
 
-* Before you push, make sure that Detekt passes. Run `gradle detektFormat` to see the report.
+* Before you push, make sure that Detekt passes. Run `./gradlew detektAll` to see the report.

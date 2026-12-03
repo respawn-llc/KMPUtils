@@ -4,6 +4,7 @@ import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.MavenPublishBasePlugin
 import nl.littlerobots.vcu.plugin.versionCatalogUpdate
 import nl.littlerobots.vcu.plugin.versionSelector
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradleSubplugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport
@@ -11,17 +12,10 @@ import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 
 plugins {
-    alias(libs.plugins.detekt)
     alias(libs.plugins.version.catalog.update)
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.maven.publish) apply false
-    // alias(libs.plugins.atomicfu) apply false
     dokkaDocumentation
-    // plugins already on a classpath (conventions)
-    // alias(libs.plugins.dokka) apply false
-    // alias(libs.plugins.androidApplication) apply false
-    // alias(libs.plugins.androidLibrary) apply false
-    // alias(libs.plugins.kotlinMultiplatform) apply false
 }
 
 allprojects {
@@ -43,15 +37,9 @@ subprojects {
     plugins.withType<MavenPublishBasePlugin> {
         the<MavenPublishBaseExtension>().apply {
             val isReleaseBuild = properties["release"]?.toString().toBoolean()
-            configure(
-                KotlinMultiplatform(
-                    javadocJar = JavadocJar.Empty(),
-                    sourcesJar = true,
-                    androidVariantsToPublish = listOf("release"),
-                )
-            )
+            configure(KotlinMultiplatform(javadocJar = JavadocJar.Empty(), sourcesJar = true))
+            publishToMavenCentral()
             if (isReleaseBuild) signAllPublications()
-            publishToMavenCentral(!isReleaseBuild)
             coordinates(Config.artifactId, name, Config.version(isReleaseBuild))
             pom {
                 name = Config.name
@@ -94,12 +82,6 @@ subprojects {
     }
 }
 
-dependencies {
-    detektPlugins(rootProject.libs.detekt.formatting)
-    detektPlugins(rootProject.libs.detekt.compose)
-    detektPlugins(rootProject.libs.detekt.libraries)
-}
-
 versionCatalogUpdate {
     sortByKey = true
 
@@ -107,45 +89,6 @@ versionCatalogUpdate {
 
     keep {
         keepUnusedVersions = true
-    }
-}
-
-// atomicfu {
-//     dependenciesVersion = libs.versions.atomicfu.get()
-//     jvmVariant = "VH"
-// }
-
-tasks {
-    withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
-        buildUponDefaultConfig = true
-        parallel = true
-        setSource(projectDir)
-        config.setFrom(File(rootDir, Config.Detekt.configFile))
-        basePath = projectDir.absolutePath
-        jvmTarget = Config.jvmTarget.target
-        include(Config.Detekt.includedFiles)
-        exclude(Config.Detekt.excludedFiles)
-        reports {
-            xml.required.set(false)
-            html.required.set(true)
-            txt.required.set(false)
-            sarif.required.set(true)
-            md.required.set(false)
-        }
-    }
-
-    register<io.gitlab.arturbosch.detekt.Detekt>("detektFormat") {
-        description = "Formats whole project."
-        autoCorrect = true
-    }
-
-    register<io.gitlab.arturbosch.detekt.Detekt>("detektAll") {
-        description = "Run detekt on whole project"
-        autoCorrect = false
-    }
-
-    wrapper {
-        distributionType = Wrapper.DistributionType.BIN
     }
 }
 
@@ -158,12 +101,9 @@ rootProject.plugins.withType<YarnPlugin>().configureEach {
 }
 
 dependencies {
-    detektPlugins(rootProject.libs.detekt.formatting)
-    detektPlugins(rootProject.libs.detekt.compose)
-    detektPlugins(rootProject.libs.detekt.libraries)
     projects.run {
         listOf(
-            common, compose, coroutines, datetime, inputforms
+            common, compose, coroutines, datetime, inputforms, system,
         ).forEach { dokka(it) }
     }
 }

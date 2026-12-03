@@ -4,6 +4,8 @@ plugins {
     dokkaDocumentation
 }
 
-dependencies {
-    commonMainApi(libs.kotlinx.datetime)
+kotlin {
+    sourceSets.commonMain.dependencies {
+        api(libs.kotlinx.datetime)
+    }
 }

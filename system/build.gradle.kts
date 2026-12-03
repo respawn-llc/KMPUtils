@@ -1,23 +1,19 @@
 plugins {
-    kotlin("multiplatform")
-    id("com.android.library")
+    id("pro.respawn.shared-library")
     alias(libs.plugins.maven.publish)
     dokkaDocumentation
 }
 
 kotlin {
-    configureMultiplatform(this, android = true)
-
-    sourceSets.androidMain.dependencies {
-        api(libs.androidx.core)
-        api(libs.androidx.activity)
+    sourceSets {
+        named("androidMain") {
+            dependencies {
+                api(libs.androidx.core)
+                api(libs.androidx.activity)
+            }
+        }
+        commonMain.dependencies {
+            api(projects.common)
+        }
     }
-    sourceSets.commonMain.dependencies {
-        api(projects.common)
-    }
-}
-
-android {
-    namespace = namespaceByPath()
-    configureAndroidLibrary(this)
 }

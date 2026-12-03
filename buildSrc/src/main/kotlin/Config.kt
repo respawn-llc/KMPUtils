@@ -6,7 +6,7 @@
     "ConstPropertyName"
 )
 
-import org.gradle.api.JavaVersion
+import com.android.build.api.dsl.CompileSdkSpec
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 object Config {
@@ -18,7 +18,7 @@ object Config {
 
     const val majorRelease = 1
     const val minorRelease = 7
-    const val patch = 0
+    const val patch = 1
     const val postfix = ""
     const val versionName = "$majorRelease.$minorRelease.$patch$postfix"
 
@@ -34,14 +34,12 @@ object Config {
     const val name = "KMPUtils"
     // kotlin
 
-    const val compileSdk = 36
-    const val targetSdk = compileSdk
-    const val minSdk = 21
-    const val appMinSdk = 26
-    const val publishingVariant = "release"
+    val compileSdk: CompileSdkSpec.() -> Unit = {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    const val minSdk = 24
 
     val jvmTarget = JvmTarget.JVM_11
-    val javaVersion = JavaVersion.VERSION_11
     val optIns = listOf(
         "kotlin.RequiresOptIn",
         "kotlin.experimental.ExperimentalTypeInference",
@@ -50,41 +48,33 @@ object Config {
         "kotlin.time.ExperimentalTime",
     )
     val compilerArgs = listOf(
+        "-Xdont-warn-on-error-suppression",
         "-Xexpect-actual-classes",
         "-Xconsistent-data-class-copy-visibility",
         "-Xwarning-level=NOTHING_TO_INLINE:disabled",
         "-Xwarning-level=UNUSED_ANONYMOUS_PARAMETER:disabled",
+        "-Xcallable-references-to-contextual",
+        "-Xcollection-literals",
+        "-Xcompanion-blocks",
+        "-Xcontext-sensitive-resolution",
+        "-Xeager-lambda-analysis",
+        "-Xexplicit-context-arguments",
+        "-Xreturn-value-checker=check",
+        "-Xstrict-equality-for-structural-classes",
     )
     val jvmCompilerArgs = buildList {
-        add("-Xjvm-default=all") // enable all jvm optimizations
-        add("-Xcontext-parameters")
+        add("-jvm-default=no-compatibility")
         add("-Xstring-concat=inline")
         add("-Xlambdas=indy")
         add("-Xjdk-release=${jvmTarget.target}")
     }
 
-    val wasmCompilerArgs = buildList {
-        add("-Xwasm-use-new-exception-proposal")
-        add("-Xwasm-debugger-custom-formatters")
-    }
+    val wasmCompilerArgs = listOf("-Xwasm-use-new-exception-proposal", "-Xwasm-debugger-custom-formatters")
 
     // android
     const val namespace = artifactId
-    const val testRunner = "androidx.test.runner.AndroidJUnitRunner"
-    const val isMinifyEnabledRelease = false
-    const val isMinifyEnabledDebug = false
-    const val defaultProguardFile = "proguard-android-optimize.txt"
-    const val proguardFile = "proguard-rules.pro"
-    const val consumerProguardFile = "consumer-rules.pro"
 
     // build scripts
     val stabilityLevels = listOf("preview", "eap", "dev", "alpha", "beta", "m", "cr", "rc")
     val minStabilityLevel = stabilityLevels.indexOf("beta")
-
-    object Detekt {
-
-        const val configFile = "detekt.yml"
-        val includedFiles = listOf("**/*.kt", "**/*.kts")
-        val excludedFiles = listOf("**/resources/**", "**/build/**", "**/.idea/**")
-    }
 }
