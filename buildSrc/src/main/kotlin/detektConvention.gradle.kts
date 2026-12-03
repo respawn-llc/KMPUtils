@@ -17,6 +17,7 @@ dependencies {
 val checks = tasks.withType<Detekt>()
 checks.configureEach {
     val generatedOutput = layout.buildDirectory.get().asFile
+    include("**/*.kt", "**/*.kts")
     exclude { it.file.startsWith(generatedOutput) }
 }
 
