@@ -1,16 +1,22 @@
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 plugins {
     kotlin("multiplatform")
-    id("com.android.library")
+    id("com.android.kotlin.multiplatform.library")
 }
 
-kotlin {
-    @OptIn(ExperimentalKotlinGradlePluginApi::class)
-    configureMultiplatform(this)
-}
-
-android {
-    namespace = namespaceByPath()
-    configureAndroidLibrary(this)
+extensions.configure<KotlinMultiplatformExtension> {
+    configureMultiplatform(project)
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmWasi { wasmtime() }
+    linuxX64()
+    linuxArm64()
+    mingwX64()
+    iosX64()
+    tvosArm64()
+    tvosSimulatorArm64()
+    watchosArm64()
+    watchosDeviceArm64()
+    watchosSimulatorArm64()
 }

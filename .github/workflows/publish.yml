@@ -13,72 +13,77 @@ on:
 
 concurrency:
   group: "publish"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publish:
-    runs-on: macos-latest
+    runs-on: xcode-27
     environment: publishing
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
     steps:
+      - name: Validate release tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^1\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] ||
+             ! git check-ref-format "refs/tags/$RELEASE_TAG"; then
+            echo "::error::Supply an existing 1.x release tag."
+            exit 1
+          fi
+
       - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Copy CI gradle.properties
-        run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
-
-      - name: Set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/checkout@v7.0.1
         with:
-          distribution: 'zulu'
-          check-latest: true
-          java-version: 23
-          cache: 'gradle'
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
 
-      - name: Validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
+      - name: Verify published versions match the tag
+        run: |
+          ./gradlew generatePomFileForKotlinMultiplatformPublication -Prelease=true --stacktrace --no-configuration-cache
+          shopt -s nullglob
+          poms=(*/build/publications/kotlinMultiplatform/pom-default.xml)
+          if (( ${#poms[@]} == 0 )); then
+            echo "::error::Gradle did not generate any Kotlin Multiplatform publication POMs."
+            exit 1
+          fi
+          for pom in "${poms[@]}"; do
+            version="$(xmllint --xpath 'string(/*[local-name()="project"]/*[local-name()="version"])' "$pom")"
+            if [[ "$version" != "$RELEASE_TAG" ]]; then
+              echo "::error file=$pom::Gradle publishes $version, but the release tag is $RELEASE_TAG."
+              exit 1
+            fi
+          done
 
-      - uses: maxim-lobanov/setup-xcode@v1
+      - name: Generate Changelog
+        uses: mikepenz/release-changelog-builder-action@v6.5
+        id: build_changelog
         with:
-          xcode-version: latest
+          mode: COMMIT
+          toTag: ${{ env.RELEASE_TAG }}
+          failOnError: true
+          configuration: ".github/changelog_config.json"
 
-      - name: Create local properties
-        env:
-          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-        run: echo "$LOCAL_PROPERTIES" | base64 --decode > local.properties
-
-      - name: Cache konan directory
-        uses: actions/cache@v4
-        with:
-          path: ~/.konan
-          key: ${{ runner.os }}-konan-${{ hashFiles('*.gradle.kts', 'buildSrc/*') }}
-          restore-keys: |
-            ${{ runner.os }}-konan-
-
-      - name: Publish to sonatype
+      - name: Publish to Maven Central
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew publishToMavenCentral --no-configuration-cache
-
-      - name: Generate Changelog
-        uses: mikepenz/release-changelog-builder-action@v5
-        id: build_changelog
-        with:
-          commitMode: true
-          configuration: ".github/changelog_config.json"
+        run: ./gradlew publishToMavenCentral -Prelease=true --stacktrace --no-configuration-cache
 
       - name: Create GH release
-        uses: ncipollo/release-action@v1.16.0
+        uses: ncipollo/release-action@v1.21.0
         id: create_release
         with:
           draft: true
           artifactErrorsFailBuild: true
           prerelease: false
           body: ${{steps.build_changelog.outputs.changelog}}
-          tag: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
+          tag: ${{ env.RELEASE_TAG }}
         env:
           GITHUB_TOKEN: ${{ github.token }}

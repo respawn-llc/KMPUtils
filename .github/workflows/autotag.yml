@@ -10,18 +10,24 @@ jobs:
   build:
     if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'autorelease')
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    permissions: {}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
-          fetch-depth: '0'
-
-      - name: Bump version and push tag
-        uses: anothrNick/github-tag-action@v1
+      - name: Create release tag
         env:
-          GITHUB_TOKEN: ${{ secrets.OPENSOURCE_PAT }} # Use PAT to trigger workflows
-          CUSTOM_TAG: ${{ github.event.pull_request.title }}
-          WITH_V: false
-          PRERELEASE: false
+          GH_TOKEN: ${{ secrets.OPENSOURCE_PAT }} # Use PAT to trigger the tag-push publish workflow.
+          RELEASE_TAG: ${{ github.event.pull_request.title }}
+          MERGE_COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^1\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] ||
+             ! git check-ref-format "refs/tags/$RELEASE_TAG"; then
+            echo "::error::The autorelease PR title must be the 1.x release version."
+            exit 1
+          fi
+          if ! gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$MERGE_COMMIT" --jq .ref; then
+            existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha)"
+            if [[ "$existing" != "$MERGE_COMMIT" ]]; then
+              echo "::error::Tag $RELEASE_TAG already points to $existing, not $MERGE_COMMIT."
+              exit 1
+            fi
+          fi

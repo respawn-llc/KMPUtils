@@ -8,7 +8,6 @@ app/release
 /captures
 .externalNativeBuild
 .cxx
-.java-version
 */detekt-report.*
 .apk
 app/release**/build/

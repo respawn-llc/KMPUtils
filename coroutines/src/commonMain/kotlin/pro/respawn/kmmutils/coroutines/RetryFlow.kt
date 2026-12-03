@@ -46,6 +46,4 @@ private class RetryFlowImpl<T>(
  * Creates a new [RetryFlow] from this [call] function, evaluated as a cold flow
  */
 @OverloadResolutionByLambdaReturnType
-public fun <T> CoroutineScope.retry(
-    @BuilderInference call: suspend () -> T
-): RetryFlow<T> = RetryFlowImpl(this, call)
+public fun <T> CoroutineScope.retry(call: suspend () -> T): RetryFlow<T> = RetryFlowImpl(this, call)

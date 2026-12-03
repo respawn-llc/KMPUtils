@@ -1,9 +1,15 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     `kotlin-dsl`
-    `kotlin-dsl-precompiled-script-plugins`
-    kotlin("jvm") version libs.versions.kotlin
-    kotlin("plugin.sam.with.receiver") version libs.versions.kotlin
 }
+
+// Keep build logic on a target supported by Gradle's embedded Kotlin compiler.
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_17
 
 dependencies {
     implementation(libs.android.gradle)

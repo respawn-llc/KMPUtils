@@ -17,44 +17,31 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v5
-
-      - name: Copy CI gradle.properties
-        run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
-
-      - name: set up JDK
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v7.0.1
         with:
-          distribution: 'zulu'
-          check-latest: true
-          java-version: 23
-          cache: 'gradle'
-
-      - name: Validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
-
-      - name: Update docs/README.md
-        run: cp ./README.md ./docs/README.md
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
 
       - name: Generate docs
-        run: ./gradlew dokkaGenerate
+        run: ./gradlew :dokkaGenerate --stacktrace --no-configuration-cache
 
-      - name: Make javadoc dir
-        run: mkdir -p ./docs/javadocs
-
-      - name: Move docs to the parent docs dir
-        run: cp -r ./build/dokka/html/ ./docs/javadocs
+      - name: Stage GitHub Pages site
+        run: |
+          test -s build/dokka/html/index.html
+          cp README.md docs/README.md
+          mkdir -p docs/javadocs
+          cp -R build/dokka/html/. docs/javadocs/
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6.0.0
 
       - name: Upload pages
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: './docs/'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1

@@ -72,6 +72,7 @@ public val ClosedRange<Short>.midpoint: Int get() = start / 2 + endInclusive / 2
 public val ClosedRange<Byte>.midpoint: Int get() = start / 2 + endInclusive / 2
 
 // coercion
+
 /**
  * Produces a range where min value is the minimum between [other.start] and [ClosedRange.start]
  * and max value is maximum between [other.endInclusive] and [ClosedRange.endInclusive]
