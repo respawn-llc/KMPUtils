@@ -13,7 +13,6 @@ extensions.configure<KotlinMultiplatformExtension> {
     linuxX64()
     linuxArm64()
     mingwX64()
-    iosX64()
     tvosArm64()
     tvosSimulatorArm64()
     watchosArm64()
