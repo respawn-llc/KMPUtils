@@ -17,7 +17,6 @@ kotlin {
     targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
         // Compose UI requires API 24 on Android.
         minSdk = 24
-        androidResources.enable = true
     }
 
     targets.withType<KotlinJsIrTarget>().configureEach {
