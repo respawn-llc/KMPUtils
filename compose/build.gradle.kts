@@ -1,5 +1,4 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 
@@ -22,9 +21,11 @@ kotlin {
     }
 
     targets.withType<KotlinJsIrTarget>().configureEach {
-        val testSources = files(compilations.named(KotlinCompilation.TEST_COMPILATION_NAME).map { compilation ->
-            compilation.allKotlinSourceSets.map { it.kotlin }
-        })
+        val testSources = files(
+            compilations.named(KotlinCompilation.TEST_COMPILATION_NAME).map { compilation ->
+                compilation.allKotlinSourceSets.map { it.kotlin }
+            }
+        )
         val checkName = "checkComposeUiTestConfigurationFor${name.replaceFirstChar(Char::uppercaseChar)}"
         tasks.named(checkName) {
             // Compose detects Skiko on the test classpath even when the library has no browser tests.
@@ -32,15 +33,6 @@ kotlin {
         }
     }
 
-    @OptIn(ExperimentalKotlinGradlePluginApi::class)
-    applyDefaultHierarchyTemplate {
-        common {
-            group("web") {
-                withJs()
-                withWasmJs()
-            }
-        }
-    }
     sourceSets {
         commonMain.dependencies {
             api(libs.compose.resources)
