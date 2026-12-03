@@ -24,7 +24,7 @@ jobs:
       - uses: ./.github/actions/setup-build
 
       - name: Run detekt
-        run: ./gradlew :detektAll --stacktrace --no-configuration-cache
+        run: ./gradlew detektAll --stacktrace --no-configuration-cache
 
       - name: Unit tests
         run: ./gradlew jvmTest allTests --stacktrace --no-configuration-cache

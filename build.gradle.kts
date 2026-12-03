@@ -2,8 +2,6 @@ import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.MavenPublishBasePlugin
-import dev.detekt.gradle.Detekt
-import dev.detekt.gradle.extensions.DetektExtension
 import nl.littlerobots.vcu.plugin.versionCatalogUpdate
 import nl.littlerobots.vcu.plugin.versionSelector
 import org.gradle.kotlin.dsl.withType
@@ -14,7 +12,6 @@ import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 
 plugins {
-    alias(libs.plugins.detekt)
     alias(libs.plugins.version.catalog.update)
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.maven.publish) apply false
@@ -92,69 +89,6 @@ versionCatalogUpdate {
 
     keep {
         keepUnusedVersions = true
-    }
-}
-
-val detektSources = fileTree(layout.projectDirectory) {
-    include(Config.Detekt.includedFiles)
-    exclude(Config.Detekt.excludedFiles)
-}
-
-val detektConfig = layout.projectDirectory.file(Config.Detekt.configFile)
-
-allprojects {
-    pluginManager.withPlugin("dev.detekt") {
-        dependencies.add("detektPlugins", rootProject.libs.bundles.detekt)
-    }
-}
-
-detekt {
-    buildUponDefaultConfig.set(true)
-    parallel.set(true)
-    config.setFrom(detektConfig)
-    source.setFrom(detektSources)
-}
-
-val detektAll = tasks.register<Detekt>("detektAll") {
-    description = "Run detekt on whole project"
-}
-
-subprojects {
-    plugins.withType<MavenPublishBasePlugin> {
-        // Whole-tree lint is syntax-only; published libraries need their compilation classpaths.
-        pluginManager.apply("dev.detekt")
-        extensions.configure<DetektExtension> {
-            config.setFrom(detektConfig)
-            buildUponDefaultConfig.set(true)
-            disableDefaultRuleSets.set(true)
-        }
-        val libraryAnalysis = tasks.withType<Detekt>().matching {
-            it.name == "detektMainJvm" || it.name == "detektMainAndroid"
-        }
-        libraryAnalysis.configureEach {
-            val generated = layout.buildDirectory.get().asFile
-            exclude { it.file.startsWith(generated) }
-        }
-        detektAll.configure { dependsOn(libraryAnalysis) }
-    }
-}
-
-tasks {
-    withType<Detekt>().configureEach {
-        setSource(detektSources)
-        jvmTarget.set(Config.jvmTarget.target)
-        multiPlatformEnabled.set(true)
-        reports {
-            checkstyle.required.set(false)
-            html.required.set(true)
-            sarif.required.set(true)
-            markdown.required.set(false)
-        }
-    }
-
-    register<Detekt>("detektFormat") {
-        description = "Formats whole project."
-        autoCorrect.set(true)
     }
 }
 

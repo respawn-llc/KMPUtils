@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 plugins {
     kotlin("multiplatform")
+    id("detektConvention")
     id("com.android.kotlin.multiplatform.library")
 }
 

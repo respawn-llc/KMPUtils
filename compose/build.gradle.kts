@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 
 plugins {
     kotlin("multiplatform")
+    detektConvention
     id("com.android.kotlin.multiplatform.library")
     alias(libs.plugins.compose)
     alias(libs.plugins.compose.compiler)
