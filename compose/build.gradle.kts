@@ -1,4 +1,3 @@
-import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 
@@ -13,11 +12,6 @@ plugins {
 
 kotlin {
     configureMultiplatform(project)
-
-    targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
-        // Compose UI requires API 24 on Android.
-        minSdk = 24
-    }
 
     targets.withType<KotlinJsIrTarget>().configureEach {
         val testSources = files(

@@ -1,5 +1,3 @@
-import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
-
 plugins {
     id("pro.respawn.shared-library")
     alias(libs.plugins.maven.publish)
@@ -7,11 +5,6 @@ plugins {
 }
 
 kotlin {
-    targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
-        // AndroidX Core and Activity require API 23.
-        minSdk = 23
-    }
-
     sourceSets {
         named("androidMain") {
             dependencies {

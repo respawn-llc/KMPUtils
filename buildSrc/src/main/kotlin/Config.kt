@@ -37,7 +37,7 @@ object Config {
     val compileSdk: CompileSdkSpec.() -> Unit = {
         version = release(37) { minorApiLevel = 2 }
     }
-    const val minSdk = 21
+    const val minSdk = 24
 
     val jvmTarget = JvmTarget.JVM_11
     val optIns = listOf(
